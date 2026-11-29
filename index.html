@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Pickled</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%A5%92%3C/text%3E%3C/svg%3E" />
+    <script>
+      try {
+        if (localStorage.getItem("bv_theme") === "light")
+          document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
+    ></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="v-login" class="auth">
+      <div class="auth-bg"><i></i><i></i><i></i></div>
+      <div class="auth-hero">
+        <div class="authBrand"><span>🥒</span> Pickled</div>
+        <h2>Hang out.<br />Build.<br /><span>Be anyone.</span></h2>
+        <p>
+          Jump into 3D worlds with friends, dress your avatar your way, and make your own faces and
+          gear.
+        </p>
+        <div class="auth-chips">
+          <span>Free to play</span><span>Play with friends</span><span>Make your own UGC</span>
+        </div>
+        <div class="heroAvs"></div>
+      </div>
+      <div class="card">
+        <div class="seg">
+          <button class="on" onclick="go('login')">Log in</button
+          ><button onclick="go('signup')">Sign up</button>
+        </div>
+        <h3 class="ah">Welcome back</h3>
+        <p class="sub">Log in to jump back into Pickled.</p>
+        <label>Username</label><input id="lu" autocomplete="username" /> <label>Password</label
+        ><input id="lp" type="password" autocomplete="current-password" />
+        <div class="err" id="lerr"></div>
+        <button class="primary" id="lbtn" style="margin-top: 8px">Log In</button>
+        <div class="switch">New here? <a onclick="go('signup')">Create an account</a></div>
+        <details class="restore">
+          <summary>Restore from a backup</summary>
+          <textarea id="bkIn" placeholder="Paste backup code"></textarea
+          ><button class="ghost" id="bkGo" style="margin-top: 8px">Restore</button>
+          <div class="err" id="bkErr"></div>
+        </details>
+      </div>
+    </div>
+
+    <div id="v-signup" class="auth hidden">
+      <div class="auth-bg"><i></i><i></i><i></i></div>
+      <div class="auth-hero">
+        <div class="authBrand"><span>🥒</span> Pickled</div>
+        <h2>Hang out.<br />Build.<br /><span>Be anyone.</span></h2>
+        <p>
+          Jump into 3D worlds with friends, dress your avatar your way, and make your own faces and
+          gear.
+        </p>
+        <div class="auth-chips">
+          <span>Free to play</span><span>Play with friends</span><span>Make your own UGC</span>
+        </div>
+        <div class="heroAvs"></div>
+      </div>
+      <div class="card">
+        <div class="seg">
+          <button onclick="go('login')">Log in</button
+          ><button class="on" onclick="go('signup')">Sign up</button>
+        </div>
+        <h3 class="ah">Create your account</h3>
+        <p class="sub">It's free and takes ten seconds.</p>
+        <label>Username</label
+        ><input
+          id="su"
+          maxlength="20"
+          placeholder="Letters, numbers, underscore"
+          autocomplete="username"
+        />
+        <label>Password</label><input id="sp" type="password" autocomplete="new-password" />
+        <label>Confirm password</label
+        ><input id="sp2" type="password" autocomplete="new-password" />
+        <div class="err" id="serr"></div>
+        <button class="primary" id="sbtn" style="margin-top: 8px">Sign Up</button>
+        <div class="switch">Already have an account? <a onclick="go('login')">Log in</a></div>
+      </div>
+    </div>
+
+    <div id="app" class="hidden">
+      <aside class="side">
+        <div class="logo" onclick="go('home')"><span class="lg">🥒</span><span class="wm">Pickled</span></div>
+        <div class="sgrp">Play</div>
+        <button id="homeBtn" data-v="home" data-ic="home">Home</button
+        ><button id="catBtn" data-v="catalog" data-ic="store">Catalog</button
+        ><button id="avBtn" data-v="avatar" data-ic="shirt">Avatar</button>
+        <div class="sgrp">Social</div>
+        <button id="frBtn" data-v="friends" data-ic="users">
+          Friends<span class="bdg" id="frBadge"></span></button
+        ><button id="plBtn" data-v="players" data-ic="globe">Players</button
+        ><button id="chBtn" data-v="chat" data-ic="chat">Chat</button>
+        <div class="sgrp">You</div>
+        <button id="codesBtn" data-v="codes" data-ic="gift">Codes</button
+        ><button id="profBtn" data-v="profile" data-ic="user">Profile</button
+        ><button id="setBtn" data-v="settings" data-ic="cog">Settings</button
+        ><button id="admBtn" data-v="admin" data-ic="shield" class="hidden">Admin</button>
+        <div class="sdiv" id="crDiv"></div>
+        <button id="crBtn" data-v="create" data-ic="wand" class="hidden">Create</button>
+        <div class="sideAcct">
+          <div class="me" id="me">
+            <div class="pfp sm" id="mePfp"></div>
+            <span id="meName"></span>
+          </div>
+          <button class="ghost" id="out">Log out</button>
+        </div>
+      </aside>
+      <header>
+        <div class="search">
+          <input id="q" placeholder="Search profiles…" autocomplete="off" />
+          <div class="results hidden" id="res"></div>
+        </div>
+        <div class="bonds" id="bondsPill" title="Your Picklecoins - click to see your transactions">
+          <img id="bondsIc" alt="" /><span id="bondsN">0</span>
+        </div>
+        <button class="ghost hidden" id="retBtn">Return to admin</button>
+      </header>
+      <div class="page" id="v-home">
+        <div class="homeLay">
+          <div class="homeMain">
+            <section class="hero2">
+              <div class="hero2-txt">
+                <span class="eyebrow">Welcome back</span>
+                <h1 class="homeHi">Hello, <span id="hName"></span>!</h1>
+                <p class="muted">Pick a game and jump in, or dress up your pickle in the avatar editor.</p>
+                <div class="hero2-cta">
+                  <button class="primary" onclick="go('game-pickle-hungry')">▶ Play Pickle Hungry</button>
+                  <button class="ghost" onclick="go('avatar')">Edit avatar</button>
+                </div>
+              </div>
+              <div class="hero2-art" aria-hidden="true">🥒</div>
+            </section>
+            <div class="sec-h"><h2>Popular right now</h2></div>
+            <div
+              class="cgrid"
+              id="expGrid"
+              style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))"
+            ></div>
+          </div>
+          <aside class="homeSide">
+            <div class="avbox hav" id="hAv"></div>
+            <h3>Friends <span class="pill" id="hFrN"></span></h3>
+            <div class="frow" id="hFr"></div>
+          </aside>
+        </div>
+      </div>
+      <div class="page hidden" id="v-players">
+        <h1>Players</h1>
+        <p class="muted" id="pcount"></p>
+        <div class="plist" id="plist"></div>
+      </div>
+      <div class="page hidden" id="v-friends">
+        <h1>Friends</h1>
+        <div id="freqWrap">
+          <h3>Friend requests</h3>
+          <div class="plist" id="freq"></div>
+        </div>
+        <h3 style="margin-top: 24px">Your friends</h3>
+        <div class="plist" id="flist"></div>
+      </div>
+      <div class="page hidden" id="v-catalog">
+        <h1>Catalog</h1>
+        <div class="catlay">
+          <div class="catside">
+            <input id="cq" placeholder="Search items…" /><select id="csort">
+              <option value="new">Newest</option>
+              <option value="az">Name: A to Z</option>
+              <option value="pl">Price: Low to High</option>
+              <option value="ph">Price: High to Low</option>
+            </select>
+            <div class="cats" id="ccats"></div>
+            <label class="lb" style="display: flex; gap: 8px; align-items: center"
+              ><input type="checkbox" id="cown" style="width: auto" /> Owned only</label
+            >
+          </div>
+          <div class="cgrid" id="cgrid"></div>
+        </div>
+      </div>
+      <div class="page hidden" id="v-create">
+        <div class="chub-top">
+          <h1>Create</h1>
+          <p class="muted">Make things for Pickled. Pick what you want to build.</p>
+        </div>
+        <div class="chub" id="chub">
+          <button class="ccard" data-cr="face">
+            <div class="cic">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2" />
+                <path d="M9 9.5v1M15 9.5v1" />
+              </svg>
+            </div>
+            <b>Face</b><span>Upload a face texture and add it to the catalog.</span>
+          </button>
+          <button class="ccard" data-cr="acc">
+            <div class="cic">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+                <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+              </svg>
+            </div>
+            <b>UGC accessory</b><span>Upload a GLB model and place it on the avatar.</span>
+          </button>
+          <button class="ccard hidden" id="crOwn" data-cr="own">
+            <div class="cic">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z" />
+              </svg>
+            </div>
+            <b>Owner tools</b><span>Give badges and Picklecoins to players.</span>
+          </button>
+          <button class="ccard hidden" id="crGames" data-cr="games">
+            <div class="cic">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="8" width="18" height="10" rx="4" />
+                <path d="M8 11v4M6 13h4" />
+                <circle cx="16" cy="12" r="1" />
+                <circle cx="18" cy="14" r="1" />
+              </svg>
+            </div>
+            <b>Manage games</b
+            ><span>Edit any game's icon, thumbnail, description, owner and more.</span>
+          </button>
+          <button class="ccard hidden" id="crItems" data-cr="items">
+            <div class="cic">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 7l8-4 8 4v10l-8 4-8-4z" />
+                <path d="M4 7l8 4 8-4M12 11v10" />
+              </svg>
+            </div>
+            <b>Manage items</b
+            ><span>Edit any face or accessory: name, price, looks, description and owner.</span>
+          </button>
+          <button class="ccard" disabled>
+            <div class="cic">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z" />
+              </svg>
+            </div>
+            <b>Clothing</b><span>Shirts and pants. Coming soon.</span>
+          </button>
+        </div>
+        <div id="ownPanel">
+          <div class="cpane hidden" id="cp-own">
+            <button class="ghost cback" data-cr="">← Create</button>
+            <h2>Owner tools</h2>
+            <div class="panel">
+              <div id="badgeBox" class="hidden">
+                <div class="lb" style="font-weight: 700">Owner controls</div>
+                <input id="bName" placeholder="Username" />
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+                  <select id="bBadge" style="flex: 1; min-width: 160px; margin: 0">
+                    <option value="verified">Verified</option>
+                    <option value="admin">Admin</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="contributor">Contributor</option>
+                    <option value="content_creator">Content Creator</option></select
+                  ><button
+                    class="primary"
+                    id="bAdd"
+                    style="margin: 0; width: auto; padding: 10px 20px"
+                  >
+                    Give badge</button
+                  ><button class="ghost" id="bRem">Remove badge</button>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+                  <input
+                    id="bAmt"
+                    type="number"
+                    step="1"
+                    placeholder="Picklecoins (Give: negative takes away, Set: exact balance)"
+                    style="flex: 1; min-width: 160px; margin: 0"
+                  /><button
+                    class="primary"
+                    id="bGive"
+                    style="margin: 0; width: auto; padding: 10px 20px"
+                  >
+                    Give Picklecoins
+                  </button>
+                  <button class="ghost" id="bSet">Set Picklecoins</button>
+                </div>
+                <div class="err" id="bMsg" style="text-align: left"></div>
+                <div class="lb" style="margin-top: 12px">People with badges</div>
+                <div class="plist" id="bList"></div>
+                <div class="lb" style="margin-top: 18px; font-weight: 700">Access codes</div>
+                <p class="muted" style="margin: 4px 0 0">
+                  When someone requests a code it shows up here (with a red number on Create). Send
+                  them their code yourself, then press "Mark sent".
+                </p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+                  <input
+                    id="accName"
+                    maxlength="80"
+                    placeholder="Make a code for… (name)"
+                    style="flex: 1; min-width: 160px; margin: 0"
+                  /><button
+                    class="primary"
+                    id="accMake"
+                    style="margin: 0; width: auto; padding: 10px 20px"
+                  >
+                    Make a code
+                  </button>
+                </div>
+                <div class="err" id="accMsg" style="text-align: left"></div>
+                <div id="accList"></div>
+              </div>
+            </div>
+          </div>
+          <div class="cpane hidden" id="cp-face">
+            <button class="ghost cback" data-cr="">← Create</button>
+            <h2>Face</h2>
+            <div class="panel">
+              <div class="lb" style="font-weight: 700">Upload a face</div>
+              <div class="uplay">
+                <div class="upctl">
+                  <input type="file" id="fFile" accept="image/png,image/webp" /><input
+                    id="fName"
+                    maxlength="30"
+                    placeholder="Face name"
+                  />
+                  <label class="lb" style="display: flex; gap: 8px; align-items: center; margin: 0"
+                    ><input type="checkbox" id="fNose" checked style="width: auto" /> Fade the gray
+                    nose</label
+                  >
+                  <label class="lb" style="display: flex; gap: 8px; align-items: center; margin: 0"
+                    ><input type="checkbox" id="fWhite" style="width: auto" /> Remove white
+                    background</label
+                  >
+                  <label class="lb" style="margin: 6px 0 0">Price (Picklecoins)</label
+                  ><input
+                    id="fPrice"
+                    type="number"
+                    min="10"
+                    max="1000000"
+                    step="1"
+                    value="10"
+                    placeholder="Price in Picklecoins"
+                  />
+                  <p class="feenote" id="fFee"></p>
+                  <button
+                    class="primary"
+                    id="fUp"
+                    disabled
+                    style="margin: 0; width: auto; padding: 10px 20px; align-self: flex-start"
+                  >
+                    Upload face
+                  </button>
+                  <div class="err" id="fMsg" style="text-align: left"></div>
+                </div>
+                <div class="uprev">
+                  <div>
+                    <div class="lb">Flat</div>
+                    <canvas id="fFlat" width="150" height="150"></canvas>
+                  </div>
+                  <div>
+                    <div class="lb">On the rig</div>
+                    <img id="fRig" alt="" />
+                  </div>
+                  <div>
+                    <div class="lb">On your avatar</div>
+                    <img id="fMe" alt="" />
+                  </div>
+                </div>
+              </div>
+              <div class="lb" style="margin-top: 18px">Uploaded faces</div>
+              <div class="plist" id="fList"></div>
+            </div>
+          </div>
+          <div class="cpane hidden" id="cp-acc">
+            <button class="ghost cback" data-cr="">← Create</button>
+            <h2>UGC accessory</h2>
+            <div class="panel">
+              <div class="lb" style="font-weight: 700">Upload a GLB accessory</div>
+              <div class="uplay">
+                <div class="upctl">
+                  <input type="file" id="aFile" accept=".glb,model/gltf-binary" /><input
+                    id="aName"
+                    maxlength="30"
+                    placeholder="Accessory name"
+                  />
+                  <label class="lb">Attach to</label
+                  ><select id="aPart">
+                    <option value="Head">Head</option>
+                    <option value="Torso">Torso</option>
+                    <option value="LeftLeg">Left leg</option>
+                    <option value="RightLeg">Right leg</option>
+                  </select>
+                  <label class="lb">Size</label
+                  ><input type="range" id="aS" min="10" max="300" value="100" />
+                  <label class="lb">Up / down</label
+                  ><input type="range" id="aU" min="-60" max="60" value="0" />
+                  <label class="lb">Forward / back</label
+                  ><input type="range" id="aF" min="-60" max="60" value="0" />
+                  <label class="lb">Left / right</label
+                  ><input type="range" id="aSd" min="-60" max="60" value="0" />
+                  <label class="lb">Turn</label
+                  ><input type="range" id="aR" min="-180" max="180" value="0" />
+                  <label class="lb" style="margin: 6px 0 0">Price (Picklecoins)</label
+                  ><input
+                    id="aPrice"
+                    type="number"
+                    min="50"
+                    max="1000000"
+                    step="1"
+                    value="50"
+                    placeholder="Price in Picklecoins"
+                  />
+                  <p class="feenote" id="aFee"></p>
+                  <button
+                    class="primary"
+                    id="aUp"
+                    disabled
+                    style="margin: 8px 0 0; width: auto; padding: 10px 20px; align-self: flex-start"
+                  >
+                    Upload accessory
+                  </button>
+                  <div class="err" id="aMsg" style="text-align: left"></div>
+                </div>
+                <div class="uprev">
+                  <div>
+                    <div class="lb">Model</div>
+                    <img id="aFlat" alt="" />
+                  </div>
+                  <div>
+                    <div class="lb">On your avatar (drag to rotate)</div>
+                    <div id="aLive"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="lb" style="margin-top: 18px">Uploaded accessories</div>
+              <div class="plist" id="aList"></div>
+            </div>
+          </div>
+          <div class="cpane hidden" id="cp-games">
+            <button class="ghost cback" data-cr="">← Create</button>
+            <h2>Manage games</h2>
+            <div class="panel hidden" id="gLoc" style="border-color: #b7791f">
+              <b>Saving on this device only.</b>
+              <p class="muted" style="margin: 6px 0 0">
+                Game changes are stored in this browser and won't sync to other devices.
+              </p>
+            </div>
+            <div class="panel" id="gList"></div>
+            <div class="panel gform hidden" id="gEd">
+              <h3 id="gEdT" style="margin: 0 0 4px">Edit game</h3>
+              <label class="lb">Name</label><input id="gName" maxlength="40" />
+              <label class="lb">Description</label
+              ><textarea id="gDesc" maxlength="1000" style="min-height: 110px"></textarea>
+              <label class="lb">Owner (username)</label
+              ><input id="gOwner" maxlength="20" placeholder="Username" />
+              <div style="display: flex; gap: 12px; flex-wrap: wrap">
+                <div style="flex: 1; min-width: 160px">
+                  <label class="lb">Genre</label
+                  ><input id="gGenre" maxlength="24" placeholder="Social, Obby, Roleplay…" />
+                </div>
+                <div style="flex: 1; min-width: 160px">
+                  <label class="lb">Max players (0 = no limit)</label
+                  ><input id="gMax" type="number" min="0" max="500" />
+                </div>
+              </div>
+              <label class="lb">Tags (comma separated)</label><input id="gTags" maxlength="80" />
+              <label class="lb"
+                >Thumbnail <span class="muted">(wide image, cropped to 16:9)</span></label
+              >
+              <div class="gprev" id="gThPrev">No thumbnail</div>
+              <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap">
+                <input
+                  type="file"
+                  id="gThFile"
+                  accept="image/png,image/jpeg,image/webp"
+                  style="flex: 1; min-width: 180px; margin: 0"
+                /><button class="ghost" id="gThClr" type="button">Remove</button>
+              </div>
+              <label class="lb">Icon <span class="muted">(square, cropped to 1:1)</span></label>
+              <div class="gprev ic" id="gIcPrev">No icon</div>
+              <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap">
+                <input
+                  type="file"
+                  id="gIcFile"
+                  accept="image/png,image/jpeg,image/webp"
+                  style="flex: 1; min-width: 180px; margin: 0"
+                /><button class="ghost" id="gIcClr" type="button">Remove</button>
+              </div>
+              <label
+                class="lb"
+                style="display: flex; gap: 8px; align-items: center; margin-top: 14px"
+                ><input type="checkbox" id="gPub" style="width: auto" /> Public (listed on Home for
+                everyone)</label
+              >
+              <label class="lb" style="display: flex; gap: 8px; align-items: center"
+                ><input type="checkbox" id="gPlay" style="width: auto" /> Play enabled</label
+              >
+              <div class="err" id="gMsg" style="text-align: left"></div>
+              <div style="display: flex; gap: 8px; margin-top: 10px">
+                <button
+                  class="primary"
+                  id="gSave"
+                  style="margin: 0; width: auto; padding: 10px 22px"
+                >
+                  Save changes</button
+                ><button class="ghost" id="gCancel" type="button">Cancel</button>
+              </div>
+            </div>
+          </div>
+          <div class="cpane hidden" id="cp-items">
+            <button class="ghost cback" data-cr="">← Create</button>
+            <h2>Manage items</h2>
+            <div class="panel hidden" id="iLoc" style="border-color: #b7791f">
+              <b>Saving on this device only.</b>
+              <p class="muted" style="margin: 6px 0 0">
+                Item changes are stored in this browser and won't sync to other devices.
+              </p>
+            </div>
+            <div class="panel" id="iList">
+              <input id="iSearch" placeholder="Search all items (name or ID)…" />
+              <div class="plist" id="iRows"></div>
+            </div>
+            <div class="panel gform hidden" id="iEd">
+              <h3 id="miTitle" style="margin: 0 0 4px">Edit item</h3>
+              <label class="lb">Name</label><input id="miName" maxlength="30" />
+              <label class="lb">Description</label
+              ><textarea id="miDesc" maxlength="500" style="min-height: 90px"></textarea>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap">
+                <div style="flex: 1; min-width: 140px">
+                  <label class="lb">Price (0 = Free)</label
+                  ><input id="miPrice" type="number" min="0" step="1" />
+                </div>
+                <div style="flex: 1; min-width: 140px">
+                  <label class="lb">Type</label><input id="miType" maxlength="20" />
+                </div>
+              </div>
+              <label class="lb">Owner / creator (username)</label
+              ><input id="miOwner" maxlength="20" />
+              <label
+                class="lb"
+                style="display: flex; gap: 8px; align-items: center; margin-top: 12px"
+                ><input type="checkbox" id="miHide" style="width: auto" /> Hidden from
+                catalog</label
+              >
+              <div id="miFaceBox" class="hidden">
+                <label class="lb" style="margin-top: 14px; font-weight: 700"
+                  >Look: replace face image</label
+                >
+                <input type="file" id="miFaceFile" accept="image/png,image/webp" />
+                <label
+                  class="lb"
+                  style="display: flex; gap: 8px; align-items: center; margin-top: 8px"
+                  ><input type="checkbox" id="miFaceFade" checked style="width: auto" /> Fade the
+                  gray nose</label
+                >
+                <label class="lb" style="display: flex; gap: 8px; align-items: center"
+                  ><input type="checkbox" id="miFaceWhite" style="width: auto" /> Remove white
+                  background</label
+                >
+                <div class="lb" style="margin-top: 8px">Preview on the rig</div>
+                <img
+                  id="miFacePrev"
+                  alt=""
+                  style="
+                    width: 150px;
+                    height: 150px;
+                    border-radius: 10px;
+                    border: 1px solid var(--border);
+                    background: var(--tile);
+                  "
+                />
+              </div>
+              <div id="miAccBox" class="hidden">
+                <label class="lb" style="margin-top: 14px; font-weight: 700"
+                  >Look: placement on the avatar</label
+                >
+                <label class="lb">Attach to</label
+                ><select id="miPart">
+                  <option value="Head">Head</option>
+                  <option value="Torso">Torso</option>
+                  <option value="LeftArm">Left arm</option>
+                  <option value="RightArm">Right arm</option>
+                  <option value="LeftLeg">Left leg</option>
+                  <option value="RightLeg">Right leg</option>
+                </select>
+                <label class="lb">Size</label
+                ><input type="range" id="miS" min="10" max="300" value="100" />
+                <label class="lb">Up / down</label
+                ><input type="range" id="miU" min="-60" max="60" value="0" />
+                <label class="lb">Forward / back</label
+                ><input type="range" id="miF" min="-60" max="60" value="0" />
+                <label class="lb">Left / right</label
+                ><input type="range" id="miSd" min="-60" max="60" value="0" />
+                <label class="lb">Turn</label
+                ><input type="range" id="miR" min="-180" max="180" value="0" />
+                <div class="lb" style="margin-top: 8px">Preview</div>
+                <img
+                  id="miAccPrev"
+                  alt=""
+                  style="
+                    width: 180px;
+                    height: 180px;
+                    border-radius: 10px;
+                    border: 1px solid var(--border);
+                    background: var(--tile);
+                  "
+                />
+              </div>
+              <div class="err" id="miMsg" style="text-align: left"></div>
+              <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap">
+                <button
+                  class="primary"
+                  id="miSave"
+                  style="margin: 0; width: auto; padding: 10px 22px"
+                >
+                  Save changes</button
+                ><button class="ghost" id="miCancel" type="button">Cancel</button
+                ><button class="ghost danger" id="miReset" type="button" style="margin-left: auto">
+                  Reset to original
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page hidden" id="v-game">
+        <p style="margin-top: 0">
+          <a style="cursor: pointer; color: var(--accent)" onclick="go('home')">← Back to Home</a>
+        </p>
+        <div class="gp-hero" id="gpHero"></div>
+        <div class="gp-head">
+          <div class="gp-ic" id="gpIc"></div>
+          <div style="flex: 1; min-width: 220px">
+            <h1 id="gpName" style="margin: 0"></h1>
+            <p class="muted" style="margin: 4px 0 0">
+              By <a id="gpBy" style="color: var(--accent); cursor: pointer"></a>
+              <span class="pill hidden" id="gpPriv">Private</span>
+            </p>
+          </div>
+          <div class="gp-act">
+            <button class="primary" id="gpPlay">Play</button
+            ><button class="ghost hidden" id="gpEdit">Edit game</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top: 0">About</h3>
+          <p class="muted" id="gpDesc" style="white-space: pre-wrap; margin: 0"></p>
+          <div class="gp-tags" id="gpTags"></div>
+        </div>
+        <div class="imeta" id="gpMeta"></div>
+      </div>
+      <div
+        class="page hidden"
+        id="v-gameframe"
+        style="
+          position: fixed;
+          inset: 0;
+          z-index: 60;
+          margin: 0;
+          padding: 0;
+          max-width: none;
+          border: 0;
+          border-radius: 0;
+          background: #202b27;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+          "
+        >
+          <button class="ghost" id="gfBack" style="margin: 0; width: auto; padding: 8px 14px">
+            ← Back
+          </button>
+          <b id="gfTitle"></b>
+        </div>
+        <iframe
+          id="gfFrame"
+          title="Game"
+          allow="fullscreen"
+          style="flex: 1; width: 100%; border: 0; display: block; background: #202b27"
+        ></iframe>
+      </div>
+      <div class="page hidden" id="v-item">
+        <div class="idetail">
+          <div class="ibox">
+            <div id="iimg"></div>
+            <div id="ilive" class="hidden"></div>
+            <button class="ghost itry" id="itry">Try On</button>
+          </div>
+          <div class="iinfo">
+            <h1 id="iname"></h1>
+            <p class="muted">
+              By
+              <a id="iby" style="color: var(--accent); cursor: pointer" data-go="Chime">Chime</a
+              ><span id="ibyb"></span>
+            </p>
+            <p class="muted" id="idesc"></p>
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 18px 0" />
+            <div class="iprice"><span class="muted">Price</span><b id="iprice"></b></div>
+            <button class="primary" id="ibtn" style="margin: 0"></button>
+            <button class="ghost hidden" id="iodds" style="margin: 10px 0 0; width: 100%">View drop rates</button>
+            <p class="muted" id="ibal" style="margin: 10px 0 0"></p>
+            <button class="ghost hidden" id="iEdit" style="margin: 10px 0 0">
+              Edit item (staff)
+            </button>
+          </div>
+        </div>
+        <div class="imeta">
+          <span>Type<b id="itype"></b></span><span>Created<b>Nov 9, 2026</b></span>
+        </div>
+        <div class="panel hidden" id="iadm">
+          <h3>Admin: edit item</h3>
+          <label class="lb">Name</label><input id="ien" /><label class="lb" style="margin-top: 8px"
+            >Description</label
+          ><textarea id="ied"></textarea><label class="lb" style="margin-top: 8px">Price</label
+          ><input id="iep" type="number" min="0" /><label class="lb" style="margin-top: 8px"
+            >Type</label
+          ><input id="iet" /><label
+            class="lb"
+            style="display: flex; gap: 8px; align-items: center; margin-top: 10px"
+            ><input type="checkbox" id="ieh" style="width: auto" /> Hidden from catalog</label
+          ><button class="primary" id="ies" style="width: auto; padding: 10px 20px">
+            Save changes
+          </button>
+        </div>
+        <p>
+          <a class="back" style="cursor: pointer; color: var(--accent)" onclick="go('catalog')"
+            >← Back to catalog</a
+          >
+        </p>
+      </div>
+      <div class="page hidden" id="v-avatar">
+        <h1>Avatar</h1>
+        <div class="avlay">
+          <div class="avleft">
+            <div class="stage" id="stage"><div id="edAv"></div></div>
+            <button class="primary" id="avSave" style="margin-top: 0">Save</button>
+            <button class="ghost" id="avReset" style="width: 100%; margin-top: 8px">
+              Reset changes
+            </button>
+            <div class="err" id="avMsg"></div>
+          </div>
+          <div class="avright">
+            <div class="tabs">
+              <button class="tab on" data-tab="items">Items</button
+              ><button class="tab" data-tab="pic">Profile picture</button>
+            </div>
+            <div class="tabp" id="tab-items">
+              <div class="chips" id="itemCats"></div>
+              <input id="itemQ" placeholder="Search avatar items…" />
+              <div class="cgrid" id="itemGrid"></div>
+            </div>
+            <div class="tabp hidden" id="tab-pic">
+              <div class="pfpbox">
+                <div class="pfp big" id="pfpPrev"></div>
+                <div class="pr">
+                  <label class="lb">Facing</label
+                  ><input type="range" id="pyaw" min="-90" max="90" value="0" />
+                  <label class="lb">Zoom</label
+                  ><input type="range" id="pz" min="70" max="180" value="100" />
+                  <label class="lb">Up / down</label
+                  ><input type="range" id="py" min="-100" max="100" value="0" />
+                  <label class="lb">Left / right</label
+                  ><input type="range" id="px" min="-100" max="100" value="0" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page hidden" id="v-chat">
+        <h1>Chat</h1>
+        <div class="chatlay">
+          <div class="cats" id="chlist"></div>
+          <div class="chbox">
+            <div class="chmsgs" id="chmsgs"></div>
+            <div class="chin">
+              <input id="chIn" placeholder="Message…" maxlength="300" /><button
+                class="primary"
+                id="chSend"
+                style="margin: 0; width: auto; padding: 10px 20px"
+              >
+                Send
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        class="page hidden"
+        id="v-play"
+        style="
+          position: fixed;
+          inset: 0;
+          z-index: 60;
+          margin: 0;
+          padding: 0;
+          max-width: none;
+          background: #7ec8f0;
+          overflow: hidden;
+        "
+      >
+        <div id="wcv" style="position: absolute; inset: 0; touch-action: none"></div>
+        <div
+          style="
+            position: absolute;
+            top: calc(12px + env(safe-area-inset-top, 0px));
+            left: 12px;
+            display: flex;
+            gap: 8px;
+            z-index: 3;
+          "
+        >
+          <button
+            class="ghost"
+            onclick="go('game-hangout')"
+            style="background: rgba(8, 17, 12, 0.8)"
+          >
+            Leave</button
+          ><button class="ghost" id="tabBtn" style="background: rgba(8, 17, 12, 0.8)">
+            Players <span class="pill" id="arenaCount"></span></button
+          ><button class="ghost" id="lockBtn" style="background: rgba(8, 17, 12, 0.8)">
+            Shift lock: off
+          </button>
+        </div>
+        <div
+          id="xhair"
+          class="hidden"
+          style="
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            margin: -4px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+            z-index: 2;
+            pointer-events: none;
+          "
+        ></div>
+        <div
+          id="zoomBar"
+          style="
+            position: absolute;
+            right: 12px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 3;
+          "
+        >
+          <button
+            class="ghost"
+            id="zIn"
+            style="background: rgba(8, 17, 12, 0.8); width: 44px; padding: 8px 0"
+          >
+            +</button
+          ><button
+            class="ghost"
+            id="zOut"
+            style="background: rgba(8, 17, 12, 0.8); width: 44px; padding: 8px 0"
+          >
+            −
+          </button>
+        </div>
+        <div id="touchUI" class="hidden">
+          <div
+            id="joy"
+            style="
+              position: absolute;
+              left: 24px;
+              bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+              width: 120px;
+              height: 120px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.2);
+              border: 2px solid rgba(255, 255, 255, 0.5);
+              z-index: 3;
+              touch-action: none;
+            "
+          >
+            <div
+              id="joyK"
+              style="
+                position: absolute;
+                left: 40px;
+                top: 40px;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.7);
+              "
+            ></div>
+          </div>
+          <button
+            class="primary"
+            id="jumpBtn"
+            style="
+              position: absolute;
+              right: 76px;
+              bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+              width: 84px;
+              height: 84px;
+              border-radius: 50%;
+              margin: 0;
+              z-index: 3;
+              touch-action: none;
+            "
+          >
+            Jump
+          </button>
+        </div>
+        <div
+          id="chatBox"
+          style="
+            position: absolute;
+            left: 12px;
+            bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+            width: min(340px, 70vw);
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+          "
+        >
+          <div id="chatLog"></div>
+          <input
+            id="chatIn"
+            maxlength="200"
+            autocomplete="off"
+            placeholder="Press Enter to chat"
+          />
+        </div>
+        <div
+          id="tabList"
+          class="hidden"
+          style="
+            position: absolute;
+            top: calc(60px + env(safe-area-inset-top, 0px));
+            right: 12px;
+            width: min(260px, 80vw);
+            max-height: 60vh;
+            overflow: auto;
+            background: rgba(8, 17, 12, 0.88);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            z-index: 3;
+          "
+        >
+          <h3 style="margin: 0 0 8px">Players</h3>
+          <div id="tabRows"></div>
+        </div>
+        <div
+          class="muted"
+          id="arenaMsg"
+          style="
+            position: absolute;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            left: 12px;
+            z-index: 3;
+            font-size: 0.8rem;
+            text-shadow: 0 1px 3px #000;
+            color: #fff;
+          "
+        >
+        </div>
+        <div
+          id="loadScr"
+          style="
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            transition: opacity 0.4s;
+          "
+        >
+          <div
+            style="
+              width: 42px;
+              height: 42px;
+              border: 4px solid var(--border);
+              border-top-color: var(--accent);
+              border-radius: 50%;
+              animation: spn 1s linear infinite;
+            "
+          ></div>
+          <b id="loadTxt">Loading Hangout…</b>
+        </div>
+      </div>
+      <style>
+        @keyframes spn {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+      </style>
+      <div class="page hidden" id="v-codes">
+        <h1>Codes</h1>
+        <p class="muted" style="margin: 4px 0 0">Got a code? Enter it to unlock exclusive skins.</p>
+        <div class="codebox">
+          <div class="codeart" aria-hidden="true">🎁</div>
+          <div class="codeform">
+            <label class="lb" for="codeIn">Enter code</label>
+            <div class="coderow">
+              <input
+                id="codeIn"
+                placeholder="Type your code…"
+                maxlength="40"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+              />
+              <button class="primary" id="codeGo">Redeem</button>
+            </div>
+            <div class="err" id="codeErr" role="alert"></div>
+            <p class="muted codehint">Codes aren't case-sensitive. Each skin can only be unlocked once per account.</p>
+          </div>
+        </div>
+        <div class="codewin hidden" id="codeWin"></div>
+      </div>
+      <div class="page hidden" id="v-settings">
+        <h1>Settings</h1>
+        <div class="panel">
+          <h3>Appearance</h3>
+          <p class="muted">Choose how Pickled looks on this device.</p>
+          <div class="chips" id="themeBox" style="margin: 12px 0 0">
+            <button class="chip" data-theme-set="dark">Dark mode</button
+            ><button class="chip" data-theme-set="light">Light mode</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Username</h3>
+          <input id="newName" maxlength="20" /><button
+            class="primary"
+            id="nameBtn"
+            style="width: auto; padding: 10px 20px"
+          >
+            Change username
+          </button>
+          <div class="err" id="setMsg" style="text-align: left"></div>
+        </div>
+        <div class="panel">
+          <h3>Password</h3>
+          <input id="pwOld" type="password" placeholder="Current password" /><input
+            id="pwNew"
+            type="password"
+            placeholder="New password"
+            style="margin-top: 8px"
+          /><input
+            id="pwNew2"
+            type="password"
+            placeholder="Confirm new password"
+            style="margin-top: 8px"
+          /><button class="primary" id="pwBtn" style="width: auto; padding: 10px 20px">
+            Change password
+          </button>
+          <div class="err" id="pwMsg" style="text-align: left"></div>
+        </div>
+        <div class="panel">
+          <h3>Backup codes</h3>
+          <p class="muted">
+            A backup code lets you move your account to another browser or site address.
+          </p>
+          <button class="ghost" id="sBkExp">Copy backup code</button
+          ><textarea id="sBkOut" class="hidden" readonly style="margin-top: 10px"></textarea
+          ><textarea
+            id="sBkIn"
+            placeholder="Paste a backup code to restore"
+            style="margin-top: 10px"
+          ></textarea
+          ><button class="ghost" id="sBkGo" style="margin-top: 8px">Restore</button>
+          <div class="err" id="sBkMsg" style="text-align: left"></div>
+        </div>
+        <div class="panel">
+          <h3>Blocked users</h3>
+          <div class="plist" id="blkList"></div>
+        </div>
+        <div class="panel">
+          <h3>Delete account</h3>
+          <p class="muted">This permanently deletes your account.</p>
+          <button class="ghost danger" id="delBtn">Delete account</button>
+        </div>
+      </div>
+      <div class="page hidden" id="v-bonds">
+        <h1>Picklecoins</h1>
+        <p class="muted">Your balance, daily rewards and every sale, purchase and creation.</p>
+        <div id="bondsBody"></div>
+      </div>
+      <div class="page hidden" id="v-admin">
+        <h1>Admin panel</h1>
+        <div class="panel">
+          <h3>Reports</h3>
+          <div class="plist" id="admRep"></div>
+        </div>
+        <div class="panel">
+          <h3>Accounts</h3>
+          <div class="plist" id="admUsers"></div>
+        </div>
+        <div class="panel">
+          <h3>Items</h3>
+          <div class="plist" id="admItems"></div>
+        </div>
+      </div>
+      <div class="page hidden" id="v-profile">
+        <div class="pf-wrap">
+          <div class="pf-hero" id="pfHero">
+            <div class="pf-bg"></div>
+            <div class="pf-av" id="pAv"></div>
+            <div class="pf-act pact" id="pAct"></div>
+          </div>
+          <div class="pf-id">
+            <div class="pfp lg" id="pPfp"></div>
+            <div class="pf-meta">
+              <h1 id="pName"></h1>
+              <div class="pf-handle" id="pHandle"></div>
+              <div class="pf-pills">
+                <span><b id="pFr"></b>Friends</span><span><b id="pItemsN"></b>Items worn</span
+                ><span id="pJoinedPill"></span>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>About</h3>
+            <p id="pBio" class="muted pf-bio"></p>
+            <a class="pf-more hidden" id="pMore">more</a>
+            <div id="bioEdit" class="hidden">
+              <textarea
+                id="bioIn"
+                maxlength="200"
+                placeholder="Write something about yourself…"
+              ></textarea>
+              <button
+                class="primary"
+                id="bioSave"
+                style="width: auto; padding: 10px 20px; margin-top: 10px"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Currently wearing</h3>
+            <div class="pf-carw">
+              <div class="pf-car" id="pItems"></div>
+              <button class="pf-next" id="pfNext" aria-label="Scroll">›</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Friends</h3>
+            <div class="frow" id="pFriends"></div>
+          </div>
+          <p class="muted hidden" id="pJoined" style="margin-top: 22px"></p>
+        </div>
+        <div class="panel hidden" id="notfound">
+          <h3>User not found</h3>
+          <p class="muted">That profile doesn't exist.</p>
+        </div>
+      </div>
+    </div>
+    <script defer src="js/config.js"></script>
+    <script defer src="js/seed.js"></script>
+    <script defer src="js/local-backend.js"></script>
+    <script defer src="js/backend.js"></script>
+    <script defer src="js/assets.js"></script>
+    <script defer src="js/core.js"></script>
+    <script defer src="js/router.js"></script>
+    <script defer src="js/trailfx.js"></script>
+    <script defer src="js/avatar.js"></script>
+    <script defer src="js/editor.js"></script>
+    <script defer src="js/social.js"></script>
+    <script defer src="js/accessories.js"></script>
+    <script defer src="js/skins.js"></script>
+    <script defer src="js/jars.js"></script>
+    <script defer src="js/catalog.js"></script>
+    <script defer src="js/codes.js"></script>
+    <script defer src="js/app.js"></script>
+    <script defer src="js/creator.js"></script>
+    <script defer src="js/owner.js"></script>
+    <script defer src="js/economy.js"></script>
+    <script defer src="js/theme.js"></script>
+    <script defer src="js/game.js"></script>
+    <script defer src="js/games.js"></script>
+    <script defer src="js/access.js"></script>
+  </body>
+</html>

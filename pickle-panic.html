@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en" data-game="panic">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pickle Panic!</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #202b27;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  color: white;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  image-rendering: pixelated;
+}
+
+#ui {
+  position: fixed;
+  top: 14px;
+  left: 15px;
+  right: 15px;
+  display: none;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 18px;
+  text-shadow: 2px 2px #333;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(145deg,#182b23,#344a34);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.panel {
+  width: min(650px,100%);
+  max-height: 95vh;
+  overflow-y: auto;
+  text-align: center;
+  padding: 25px;
+  background: #f4f0dc;
+  color: #293a27;
+  border: 5px solid #8bbd53;
+  border-radius: 22px;
+  box-shadow: 0 10px 0 #476b36;
+}
+
+h1 {
+  font-size: clamp(35px,7vw,58px);
+  margin: 5px 0;
+  color: #4d942d;
+}
+
+h2 { margin: 12px 0; }
+
+.subtitle {
+  color: #60744c;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+button {
+  border: 0;
+  border-radius: 11px;
+  padding: 13px 23px;
+  background: #79b943;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px;
+  box-shadow: 0 4px 0 #477c2b;
+}
+
+button:active {
+  transform: translateY(3px);
+}
+
+button:disabled {
+  background: #929b89;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: #6686a8;
+  box-shadow: 0 4px 0 #405d7b;
+}
+
+.gold {
+  background: #e5aa32;
+  box-shadow: 0 4px 0 #a8751a;
+}
+
+.stats {
+  background: #e1eacb;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 12px 0;
+  font-weight: bold;
+}
+
+.levelGrid,.skinGrid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  margin: 15px 0;
+}
+
+.levelCard,.skinCard {
+  background: #e4ebd5;
+  padding: 13px;
+  border-radius: 13px;
+  border: 2px solid #c3d2a7;
+}
+
+.skinCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.skinPreview {
+  font-size: 50px;
+  margin: 4px;
+}
+
+.skinCard button,.levelCard button {
+  width: 100%;
+  font-size: 14px;
+  padding: 11px 5px;
+}
+
+.smallText {
+  font-size: 13px;
+  color: #65725b;
+}
+
+#controls {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  right: 18px;
+  display: none;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.controlGroup {
+  display: flex;
+  gap: 12px;
+}
+
+.control {
+  pointer-events: auto;
+  width: 65px;
+  height: 65px;
+  padding: 0;
+  border-radius: 15px;
+  background: #ffffffaa;
+  color: #222;
+  border: 3px solid white;
+  font-size: 27px;
+  touch-action: none;
+  box-shadow: none;
+}
+
+@media(max-width:450px) {
+  .panel { padding: 14px; }
+  .levelGrid,.skinGrid { gap: 7px; }
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game-ui.css">
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="ui">
+  <span>🥒 PICKLE PANIC!</span>
+  <span id="levelDisplay">Level 1</span>
+  <span id="coinDisplay">🪙 0</span>
+</div>
+
+<div id="overlay"></div>
+
+<div id="controls">
+  <div class="controlGroup">
+    <button class="control" id="left">◀</button>
+    <button class="control" id="right">▶</button>
+  </div>
+  <button class="control" id="jump">⬆</button>
+</div>
+
+<script>
+// ==================================
+// CANVAS
+// ==================================
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize",resize);
+
+const overlay = document.getElementById("overlay");
+const ui = document.getElementById("ui");
+const controls = document.getElementById("controls");
+
+function showOverlay(html) {
+  overlay.innerHTML = html;
+  overlay.style.display = "flex";
+  ui.style.display = "none";
+  controls.style.display = "none";
+}
+
+// ==================================
+// SAVE SYSTEM
+// ==================================
+
+function loadSave() {
+  try {
+    return JSON.parse(localStorage.getItem("picklePanicSave")) || {};
+  } catch(e) {
+    return {};
+  }
+}
+
+const saved = loadSave();
+
+let coins = Number(saved.coins) || 0;
+let unlockedLevel = Math.max(1,Number(saved.unlockedLevel) || 1);
+let completedLevels = Array.isArray(saved.completedLevels)
+  ? saved.completedLevels : [];
+let ownedSkins = Array.isArray(saved.ownedSkins)
+  ? saved.ownedSkins : ["classic"];
+let equippedSkin = saved.equippedSkin || "classic";
+
+// Inside the platform, Picklecoins and owned skins come from the player's
+// platform account. Opened on its own, the game keeps its own local save.
+const EMBED = window.parent !== window;
+let menuScreen = null;
+
+if(EMBED) {
+  coins = 0;
+  ownedSkins = ["classic"];
+  // On the platform, the skin and face come from the avatar equipped on the site.
+  equippedSkin = "classic";
+}
+
+// Face from the player's site avatar (drawn on the pickle instead of the default eyes).
+let faceImg = null;
+let faceReady = false;
+
+function setFace(url) {
+  if(!url) { faceImg = null; faceReady = false; return; }
+  if(faceImg && faceImg.dataset.src === url) return;
+  const im = new Image();
+  im.dataset.src = url;
+  faceReady = false;
+  im.onload = () => { if(faceImg === im) faceReady = true; };
+  faceImg = im;
+  im.src = url;
+}
+
+function saveGame() {
+  const base = EMBED
+    ? {
+        coins: Number(saved.coins) || 0,
+        ownedSkins: Array.isArray(saved.ownedSkins) ? saved.ownedSkins : ["classic"]
+      }
+    : {coins, ownedSkins};
+
+  localStorage.setItem("picklePanicSave",JSON.stringify({
+    ...base,
+    unlockedLevel,
+    completedLevels,
+    equippedSkin
+  }));
+}
+
+const pendingReplies = {};
+
+function toParent(msg) {
+  try { parent.postMessage({pp:1,...msg},"*"); } catch(e) {}
+}
+
+addEventListener("message",e=>{
+  if(!EMBED || e.source!==parent) return;
+  const d=e.data;
+  if(!d || d.pp!==1) return;
+
+  if(d.type==="state") {
+    coins=Number(d.coins)||0;
+    ownedSkins=["classic"];
+    (d.owned||[]).forEach(id=>{
+      if(!ownedSkins.includes(id)) ownedSkins.push(id);
+      // Register unknown skins from the platform so they can be drawn.
+      if(id && !skins.some(s=>s.id===id)) {
+        skins.push({id, name:id, color:(d.color&&d.equipped===id)?d.color:"#6a9a3a", price:0, emoji:"🥒"});
+      }
+    });
+    // Site avatar is source of truth for equipped skin.
+    let eq = d.equipped || "classic";
+    if(eq && !skins.some(s=>s.id===eq)) {
+      skins.push({id:eq, name:eq, color:d.color||"#6a9a3a", price:0, emoji:"🥒"});
+    }
+    if(eq && d.color) {
+      const s = skins.find(s=>s.id===eq);
+      if(s) s.color = d.color;
+    }
+    equippedSkin = (eq && skins.some(s=>s.id===eq)) ? eq : "classic";
+    // Parent may equip a skin the local owned list hasn't listed yet.
+    if(equippedSkin!=="classic" && !ownedSkins.includes(equippedSkin)) ownedSkins.push(equippedSkin);
+    setFace(d.face);
+    updateCoinDisplay();
+    if(!running && menuScreen) menuScreen();
+  } else if(d.type==="reward-result") {
+    const cb=pendingReplies[d.id];
+    if(cb) {
+      delete pendingReplies[d.id];
+      cb(d);
+    }
+  }
+});
+
+// ==================================
+// SKINS
+// ==================================
+
+const skins = [
+  {id:"classic",name:"Classic Pickle",color:"#75b92d",price:0,emoji:"🥒"},
+  {id:"green",name:"Classic Green",color:"#6a9a3a",price:0,emoji:"🥒"},
+  {id:"blue",name:"Blue",color:"#3496df",price:100,emoji:"🫐"},
+  {id:"red",name:"Red",color:"#e34c43",price:100,emoji:"🌶️"},
+  {id:"orange",name:"Orange",color:"#e67e22",price:100,emoji:"🍊"},
+  {id:"yellow",name:"Yellow",color:"#f1c40f",price:100,emoji:"🍋"},
+  {id:"pink",name:"Pink",color:"#e91e8c",price:100,emoji:"🌸"},
+  {id:"brown",name:"Brown",color:"#8b6914",price:100,emoji:"🟤"},
+  {id:"coral",name:"Coral",color:"#ff6f61",price:100,emoji:"🪸"},
+  {id:"mint",name:"Mint",color:"#98d8c8",price:100,emoji:"🌿"},
+  {id:"ivory",name:"Ivory",color:"#fff8e7",price:100,emoji:"🤍"},
+  {id:"slate",name:"Slate",color:"#708090",price:100,emoji:"🪨"},
+  {id:"peach",name:"Peach",color:"#ffcba4",price:100,emoji:"🍑"},
+  {id:"purple",name:"Purple",color:"#9a58cf",price:350,emoji:"🍆"},
+  {id:"teal",name:"Teal",color:"#16a085",price:200,emoji:"🩵"},
+  {id:"lime",name:"Lime",color:"#a8e10c",price:200,emoji:"🟢"},
+  {id:"magenta",name:"Magenta",color:"#c0392b",price:200,emoji:"🩷"},
+  {id:"sky",name:"Sky Blue",color:"#5dade2",price:200,emoji:"☁️"},
+  {id:"indigo",name:"Indigo",color:"#3f51b5",price:200,emoji:"🔵"},
+  {id:"rose",name:"Rose",color:"#e91e63",price:200,emoji:"🌹"},
+  {id:"crimson",name:"Crimson",color:"#9b1b30",price:200,emoji:"🔴"},
+  {id:"olive",name:"Olive",color:"#6b8e23",price:200,emoji:"🫒"},
+  {id:"sapphire",name:"Sapphire",color:"#0f52ba",price:200,emoji:"💙"},
+  {id:"gold",name:"Gold",color:"#e9b72c",price:250,emoji:"✨"},
+  {id:"watermelon",name:"Watermelon",color:"#e75b68",price:500,emoji:"🍉"},
+  {id:"midnight",name:"Midnight",color:"#2c3e50",price:400,emoji:"🌑"},
+  {id:"lavender",name:"Lavender",color:"#a569bd",price:400,emoji:"💜"},
+  {id:"silver",name:"Silver",color:"#c0c7d1",price:400,emoji:"🪞"},
+  {id:"neon",name:"Neon Green",color:"#39ff14",price:400,emoji:"💚"},
+  {id:"copper",name:"Copper",color:"#b87333",price:400,emoji:"🟤"},
+  {id:"toxic",name:"Toxic",color:"#b8ff00",price:400,emoji:"☢️"},
+  {id:"glacier",name:"Glacier",color:"#a8d8ea",price:400,emoji:"🧊"},
+  {id:"diamond",name:"Diamond",color:"#7fdbff",price:600,emoji:"💠"},
+  {id:"ember",name:"Ember",color:"#ff6b35",price:600,emoji:"🔥"},
+  {id:"void",name:"Void",color:"#1a0033",price:600,emoji:"🌌"},
+  {id:"phoenix",name:"Phoenix",color:"#ff4500",price:600,emoji:"🐦"},
+  {id:"obsidian",name:"Obsidian",color:"#0b0b0f",price:600,emoji:"⬛"},
+  {id:"royal",name:"Royal",color:"#4169e1",price:600,emoji:"👑"},
+  {id:"rainbow",name:"Rainbow",color:"rainbow",price:1000,emoji:"🌈"},
+  {id:"galaxy",name:"Galaxy",color:"#4a148c",price:1000,emoji:"✨"},
+  {id:"solar",name:"Solar Flare",color:"#ff6d00",price:1000,emoji:"☀️"},
+  {id:"aurora",name:"Aurora",color:"#00e5a8",price:1000,emoji:"🌌"},
+  {id:"plasma",name:"Plasma",color:"#d500f9",price:1000,emoji:"⚡"},
+  {id:"voidstorm",name:"Voidstorm",color:"#0d1b2a",price:1000,emoji:"🌪️"},
+  {id:"comet",name:"Comet",color:"#b3e5fc",price:1000,emoji:"☄️"},
+  {id:"nebula",name:"Nebula",color:"#e040fb",price:1000,emoji:"🔭"},
+  {id:"chronos",name:"Chronos",color:"#ffd54f",price:1000,emoji:"⏰"},
+  {id:"lightning",name:"Lightning",color:"#ffe566",price:5000,emoji:"⚡"},
+  {id:"blackhole",name:"Blackhole",color:"#0a0a12",price:5000,emoji:"🌀"},
+  {id:"frost",name:"Frost",color:"#80d8ff",price:5000,emoji:"❄️"},
+  {id:"meteor",name:"Meteor",color:"#bf360c",price:5000,emoji:"☄️"},
+  {id:"prism",name:"Prism",color:"#e1bee7",price:5000,emoji:"💎"},
+  {id:"shadow",name:"Shadow",color:"#212121",price:5000,emoji:"🌑"},
+  {id:"nova",name:"Nova",color:"#fff59d",price:5000,emoji:"🌟"},
+  {id:"cyan",name:"Cyan",color:"#1abc9c",price:5000,emoji:"🌊"},
+  {id:"chime",name:"Chime",color:"#f4f6ff",price:5000,emoji:"🌪️"},
+  {id:"glitch",name:"Glitch",color:"#5b4bdb",price:5000,emoji:"👾"},
+  {id:"quake",name:"Quake",color:"#a0703c",price:5000,emoji:"🌋"},
+  {id:"bloom",name:"Bloom",color:"#ff80ab",price:5000,emoji:"🌸"},
+  {id:"firstcode",name:"First Code",color:"#0f6b3a",price:0,emoji:"💻",codeOnly:true},
+  {id:"cobclan",name:"Cob Clan Member",color:"#f6c944",price:0,emoji:"🌽",codeOnly:true}
+];
+
+const RAINBOW_STOPS = ["#ff0000","#ff7a00","#ffee00","#00e676","#00bcd4","#2979ff","#7c4dff","#e040fb"];
+function isRainbow(c){ return c==="rainbow" || c==="#rainbow" || c==="#ff00ff"; }
+function fillRainbow(ctx,x0,y0,w,h){
+  const g=ctx.createLinearGradient(x0,y0,x0+w,y0);
+  RAINBOW_STOPS.forEach((c,i)=>g.addColorStop(i/(RAINBOW_STOPS.length-1),c));
+  ctx.fillStyle=g;
+}
+
+if(!ownedSkins.includes("classic")) ownedSkins.push("classic");
+
+if(!skins.some(s=>s.id===equippedSkin) ||
+   (!EMBED && !ownedSkins.includes(equippedSkin))) {
+  equippedSkin="classic";
+}
+
+function getSkin() {
+  return skins.find(s=>s.id===equippedSkin) || skins[0];
+}
+
+// ==================================
+// GAME SETTINGS
+// ==================================
+
+const keys = {};
+
+let running = false;
+let camera = 0;
+let frame = 0;
+let distance = 0;
+let currentLevel = 1;
+
+const worldWidth = 4300;
+
+const player = {
+  x:100,
+  y:0,
+  w:42,
+  h:65,
+  vx:0,
+  vy:0,
+  onGround:false
+};
+
+const human = {
+  x:-180,
+  w:110,
+  h:170
+};
+
+let levelData;
+
+// ==================================
+// LEVEL GENERATION
+// ==================================
+
+function getLevelData(level) {
+  const difficulty=level-1;
+
+  const obstaclePositions=[
+    550,950,1350,1800,2200,
+    2650,3050,3500,3900
+  ];
+
+  const obstacles=obstaclePositions.map((x,i)=>({
+    x:x+(i%2)*difficulty*15,
+    w:65+(i%3)*15,
+    h:65+(i%3)*12+difficulty*3
+  }));
+
+  const platforms=[
+    {x:380,y:110,w:170},
+    {x:800,y:140,w:180},
+    {x:1220,y:110,w:170},
+    {x:1650,y:150,w:190},
+    {x:2050,y:110,w:180},
+    {x:2500,y:145,w:190},
+    {x:2900,y:110,w:180},
+    {x:3350,y:150,w:200},
+    {x:3750,y:110,w:180}
+  ];
+
+  return {obstacles,platforms};
+}
+
+// ==================================
+// MAIN MENU
+// ==================================
+
+function openSkins() {
+  if(EMBED) toParent({type:"hello"});
+  showSkins();
+}
+
+function showMenu() {
+  running=false;
+  menuScreen=showMenu;
+  clearKeys();
+
+  const skin=getSkin();
+
+  showOverlay(`
+    <div class="panel">
+      <div style="font-size:65px">🥒</div>
+      <h1>PICKLE PANIC!</h1>
+      <div class="subtitle">THE GREAT KITCHEN ESCAPE</div>
+
+      <div class="stats">
+        🪙 Picklecoins: ${coins}<br>
+        🥒 Equipped: ${skin.name}<br>
+        🏆 Unlocked levels: ${unlockedLevel}
+      </div>
+
+      <button style="width:85%;font-size:23px"
+        onclick="showLevels()">▶ PLAY</button>
+
+      <br>
+
+      <button class="gold" style="width:85%"
+        onclick="openSkins()">🥒 SKINS SHOP</button>
+
+      <br>
+
+      <button class="secondary" style="width:85%"
+        onclick="showInstructions()">HOW TO PLAY</button>
+
+      <p class="smallText">
+        Escape the giant human and survive the kitchen!
+      </p>
+    </div>
+  `);
+}
+
+// ==================================
+// LEVEL SELECT
+// ==================================
+
+function showLevels() {
+  running=false;
+  menuScreen=showLevels;
+  clearKeys();
+
+  let html=`
+    <div class="panel">
+      <h1>LEVELS</h1>
+      <p class="subtitle">Choose your next escape!</p>
+      <div class="stats">🪙 ${coins} Picklecoins</div>
+      <div class="levelGrid">
+  `;
+
+  for(let i=1;i<=5;i++) {
+    const unlocked=i<=unlockedLevel;
+    const completed=completedLevels.includes(i);
+
+    html+=`
+      <div class="levelCard">
+        <h2>LEVEL ${i}</h2>
+        <div style="font-size:35px">
+          ${completed?"🏆":unlocked?"🍽️":"🔒"}
+        </div>
+        <p class="smallText">
+          ${completed?"Completed!":unlocked?"Ready to play":"Locked"}
+        </p>
+        <button ${unlocked?"":"disabled"}
+          onclick="startGame(${i})">
+          ${unlocked?"PLAY":"LOCKED"}
+        </button>
+      </div>
+    `;
+  }
+
+  html+=`
+      </div>
+      <button class="secondary" onclick="showMenu()">BACK TO MENU</button>
+    </div>
+  `;
+
+  showOverlay(html);
+}
+
+// ==================================
+// SKIN SHOP
+// ==================================
+
+function showSkins() {
+  running=false;
+  menuScreen=showSkins;
+  clearKeys();
+
+  let html=`
+    <div class="panel">
+      <h1>SKIN SHOP</h1>
+      <p class="subtitle">${EMBED
+        ?"Equip your skins here. Buy new ones in the Catalog!"
+        :"Choose your pickle character!"}</p>
+
+      <div class="stats">🪙 Your Picklecoins: ${coins}</div>
+      <div class="skinGrid">
+  `;
+
+  skins.forEach(skin=>{
+    const owned=ownedSkins.includes(skin.id);
+    if(skin.codeOnly && !owned) return; // unlocked by a code on the platform, not sold here
+    const equipped=equippedSkin===skin.id;
+
+    let buttonText=EMBED?"GET IN CATALOG":"BUY 🪙 "+skin.price;
+
+    if(equipped) buttonText="EQUIPPED ✓";
+    else if(owned) buttonText="EQUIP";
+
+    html+=`
+      <div class="skinCard">
+        <div class="skinPreview">${skin.emoji}</div>
+        <strong>${skin.name}</strong>
+        <p class="smallText">
+          ${skin.price===0?"Free":owned&&EMBED?"Owned":skin.price+" Picklecoins"}
+        </p>
+        <button ${equipped?"disabled":""}
+          onclick="purchaseSkin('${skin.id}')">
+          ${buttonText}
+        </button>
+      </div>
+    `;
+  });
+
+  html+=`
+      </div>
+      <button class="secondary" onclick="showMenu()">BACK TO MENU</button>
+    </div>
+  `;
+
+  showOverlay(html);
+}
+
+function purchaseSkin(id) {
+  const skin=skins.find(s=>s.id===id);
+  if(!skin) return;
+
+  if(ownedSkins.includes(id)) {
+    equippedSkin=id;
+    if(EMBED) toParent({type:"equip",skin:id});
+    saveGame();
+    showSkins();
+    return;
+  }
+
+  if(EMBED) {
+    toParent({type:"openCatalog",skin:id});
+    return;
+  }
+
+  if(coins<skin.price) {
+    alert("You don't have enough Picklecoins!");
+    return;
+  }
+
+  coins-=skin.price;
+  ownedSkins.push(id);
+  equippedSkin=id;
+
+  saveGame();
+  showSkins();
+}
+
+// ==================================
+// INSTRUCTIONS
+// ==================================
+
+function showInstructions() {
+  menuScreen=null;
+  showOverlay(`
+    <div class="panel">
+      <h1>HOW TO PLAY</h1>
+      <div style="font-size:55px">🥒</div>
+
+      <p><strong>OBJECTIVE</strong></p>
+      <p>Escape the giant human and reach the end of each kitchen level!</p>
+
+      <p><strong>CONTROLS</strong></p>
+      <p>⬅ ➡ or A / D = Move</p>
+      <p>SPACE / W / UP = Jump</p>
+
+      <p><strong>PICKLECOINS</strong></p>
+      <p>Earn 100 Picklecoins when you complete a level for the first time.${EMBED?" They go straight into your platform wallet, and you can spend them on skins in the Catalog.":""}</p>
+
+      <p><strong>WATCH OUT!</strong></p>
+      <p>The giant human is chasing you. If he catches you, it's GAME OVER!</p>
+
+      <button onclick="showMenu()">BACK</button>
+    </div>
+  `);
+}
+
+// ==================================
+// START LEVEL
+// ==================================
+
+function startGame(level) {
+  level=Number(level);
+
+  if(!Number.isInteger(level) ||
+     level<1 || level>5 ||
+     level>unlockedLevel) {
+    showLevels();
+    return;
+  }
+
+  menuScreen=null;
+  currentLevel=level;
+  levelData=getLevelData(currentLevel);
+
+  player.x=100;
+  player.y=0;
+  player.vx=0;
+  player.vy=0;
+  player.onGround=false;
+
+  human.x=-180;
+
+  camera=0;
+  distance=0;
+  frame=0;
+
+  clearKeys();
+
+  running=true;
+
+  overlay.style.display="none";
+  ui.style.display="flex";
+  controls.style.display="flex";
+
+  document.getElementById("levelDisplay").textContent=
+    "Level "+currentLevel;
+
+  updateCoinDisplay();
+}
+
+function clearKeys() {
+  for(const key in keys) {
+    keys[key]=false;
+  }
+}
+
+function updateCoinDisplay() {
+  document.getElementById("coinDisplay").textContent=
+    "🪙 "+coins;
+}
+
+// ==================================
+// LEVEL COMPLETION SCREEN
+// ==================================
+
+function winGame() {
+  if(!running) return;
+
+  // Stop the game FIRST
+  running=false;
+  menuScreen=null;
+  clearKeys();
+
+  const firstCompletion=!completedLevels.includes(currentLevel);
+
+  if(firstCompletion) {
+    if(!EMBED) coins+=100;
+    completedLevels.push(currentLevel);
+  }
+
+  if(currentLevel>=unlockedLevel && currentLevel<5) {
+    unlockedLevel=currentLevel+1;
+  }
+
+  saveGame();
+
+  const nextLevel=currentLevel+1;
+  const hasNext=currentLevel<5;
+
+  let nextButton="";
+
+  if(hasNext) {
+    nextButton=`
+      <button style="width:85%"
+        onclick="startGame(${nextLevel})">
+        NEXT LEVEL ➜
+      </button>
+    `;
+  } else {
+    nextButton=`
+      <button style="width:85%"
+        onclick="showLevels()">
+        VIEW LEVELS 🏆
+      </button>
+    `;
+  }
+
+  const rewardText=EMBED
+    ?"Claiming your Picklecoins…"
+    :firstCompletion
+      ?"🎉 +100 PICKLECOINS!"
+      :"You already earned the reward for this level!";
+
+  showOverlay(`
+    <div class="panel">
+      <div style="font-size:70px">🏆🥒</div>
+      <h1>LEVEL COMPLETE!</h1>
+      <p>You escaped the giant human!</p>
+
+      <div class="stats">
+        <span id="rewardLine">${rewardText}</span>
+        <br><br>
+        <span id="totalLine">🪙 Total coins: ${coins}</span>
+      </div>
+
+      ${nextButton}
+
+      <br>
+
+      <button class="gold" onclick="openSkins()">
+        VISIT SKIN SHOP
+      </button>
+
+      <br>
+
+      <button class="secondary" onclick="showMenu()">
+        MAIN MENU
+      </button>
+    </div>
+  `);
+
+  if(EMBED) claimReward(currentLevel);
+}
+
+function claimReward(level) {
+  const id=Date.now()+"-"+Math.random();
+  let finished=false;
+
+  function finish(d) {
+    if(finished) return;
+    finished=true;
+
+    const line=document.getElementById("rewardLine");
+    const total=document.getElementById("totalLine");
+    if(!line) return;
+
+    if(d && d.error) {
+      line.textContent="Couldn't add your Picklecoins: "+d.error;
+    } else if(d && d.paid>0) {
+      line.textContent="🎉 +"+d.paid+" PICKLECOINS!";
+    } else {
+      line.textContent="You already earned the reward for this level!";
+    }
+
+    if(total && d && d.coins!=null) {
+      total.textContent="🪙 Total coins: "+d.coins;
+    }
+  }
+
+  pendingReplies[id]=finish;
+  toParent({type:"reward",id,level});
+  setTimeout(()=>finish({error:"no reply from the platform."}),6000);
+}
+
+// ==================================
+// GAME OVER SCREEN
+// ==================================
+
+function endGame() {
+  if(!running) return;
+
+  // Stop the game FIRST
+  running=false;
+  menuScreen=null;
+  clearKeys();
+
+  showOverlay(`
+    <div class="panel">
+      <div style="font-size:70px">🍴</div>
+      <h1 style="color:#d34c40">YOU GOT EATEN!</h1>
+      <p>The giant human caught your pickle!</p>
+
+      <div class="stats">
+        Level ${currentLevel}<br>
+        Distance: ${Math.floor(distance)}m<br>
+        🪙 Picklecoins: ${coins}
+      </div>
+
+      <button style="width:85%"
+        onclick="startGame(${currentLevel})">
+        TRY AGAIN
+      </button>
+
+      <br>
+
+      <button class="secondary"
+        onclick="showLevels()">
+        LEVEL SELECT
+      </button>
+
+      <br>
+
+      <button class="secondary"
+        onclick="showMenu()">
+        MAIN MENU
+      </button>
+    </div>
+  `);
+}
+
+// ==================================
+// KITCHEN BACKGROUND
+// ==================================
+
+function drawKitchen() {
+  const W=canvas.width;
+  const H=canvas.height;
+  const floor=H-90;
+
+  ctx.fillStyle="#f5e6c9";
+  ctx.fillRect(0,0,W,H);
+
+  for(let x=-camera%100;x<W;x+=100) {
+    ctx.strokeStyle="#d8c6a5";
+    ctx.lineWidth=2;
+    ctx.strokeRect(x,0,100,floor-10);
+  }
+
+  // Window
+  const wx=100-camera%700;
+
+  ctx.fillStyle="#8bd9fa";
+  ctx.fillRect(wx,80,150,130);
+
+  ctx.strokeStyle="white";
+  ctx.lineWidth=9;
+  ctx.strokeRect(wx,80,150,130);
+
+  ctx.beginPath();
+  ctx.moveTo(wx+75,80);
+  ctx.lineTo(wx+75,210);
+  ctx.moveTo(wx,145);
+  ctx.lineTo(wx+150,145);
+  ctx.stroke();
+
+  // Cupboards
+  for(let x=-((camera*.7)%260);x<W;x+=260) {
+    ctx.fillStyle="#a66b39";
+    ctx.fillRect(x,240,230,115);
+
+    ctx.fillStyle="#cf985e";
+    ctx.fillRect(x+8,248,105,100);
+    ctx.fillRect(x+118,248,105,100);
+
+    ctx.fillStyle="#61401f";
+    ctx.fillRect(x+96,285,6,18);
+    ctx.fillRect(x+208,285,6,18);
+  }
+
+  // Kitchen counter
+  for(let x=-camera%650;x<W;x+=650) {
+    ctx.fillStyle="#6e6e75";
+    ctx.fillRect(x,355,650,35);
+
+    ctx.fillStyle="#a7a7b0";
+    ctx.fillRect(x,355,650,9);
+
+    ctx.fillStyle="#75472a";
+    ctx.fillRect(x,390,650,100);
+  }
+
+  // Ovens
+  for(let x=-camera%650;x<W;x+=650) {
+    ctx.fillStyle="#333";
+    ctx.fillRect(x+200,405,125,70);
+
+    ctx.strokeStyle="#888";
+    ctx.lineWidth=5;
+    ctx.strokeRect(x+200,405,125,70);
+
+    ctx.fillStyle="#ffac39";
+    ctx.fillRect(x+212,417,101,45);
+  }
+
+  // Floor
+  ctx.fillStyle="#b8a18a";
+  ctx.fillRect(0,floor,W,90);
+
+  for(let x=-camera%80;x<W;x+=80) {
+    ctx.strokeStyle="#927b68";
+    ctx.lineWidth=2;
+    ctx.strokeRect(x,floor,80,90);
+  }
+
+  return floor;
+}
+
+// ==================================
+// DRAW PICKLE
+// ==================================
+
+// ==================================
+// SKIN TRAILS (glowing wisps left behind in the world; lightning sheds spark bolts)
+// ==================================
+const TRAIL_RAINBOW=["#ff0000","#ff7a00","#ffee00","#00e676","#00bcd4","#2979ff","#7c4dff","#e040fb"];
+const TRAIL_PAL={
+  galaxy:["#4a148c","#7c4dff","#b388ff"], solar:["#ff6d00","#ffab00","#fff176"],
+  aurora:["#00e5a8","#00bcd4","#80d8ff"], plasma:["#d500f9","#e040fb","#7c4dff"],
+  comet:["#b3e5fc","#81d4fa","#ffffff"], nebula:["#e040fb","#ce93d8","#9c27b0"],
+  chronos:["#ffd54f","#ffca28","#fff3b0"], cobclan:["#f6c944","#fff0a0","#6fae3a","#d9a521","#fff6d6"], firstcode:["#00ff6a","#052a14","#eafff2","#0f6b3a","#7dffb0"], glitch:["#00e5ff","#ff2bd6","#ffffff","#7c4dff","#18ffff"], quake:["#6d4c41","#a1887f","#ffb74d","#ff8a1f","#5d4037"], bloom:["#ec407a","#ff80ab","#fff0f5","#f8bbd0","#ffb3c8"], chime:["#e53935","#1e5eff","#ffffff","#ff6e6c","#6d9bff"], cyan:["#0e8f78","#1abc9c","#7cffea","#bffff4","#ffffff"], blackhole:["#160a28","#512da8","#7e57c2"],
+  frost:["#80d8ff","#b3e5fc","#ffffff"], meteor:["#bf360c","#ff6d00","#ffab40"],
+  shadow:["#212121","#424242","#757575"], nova:["#fff59d","#ffca28","#ffffff"],
+  voidstorm:["#160a28","#512da8","#b388ff"]
+};
+const trailPuffs=[];
+let trailFrame=-1, trailLastX=null, trailHue=0, trailCount=0;
+
+function drawSkinTrail(skin,x,y) {
+  const lightning=skin.id==="lightning";
+  const rainbow=skin.id==="rainbow" || skin.id==="prism" || isRainbow(skin.color);
+  const cols=TRAIL_PAL[skin.id];
+  if(!lightning && !rainbow && !cols) { trailPuffs.length=0; trailLastX=null; return; }
+  const dark=skin.id==="shadow" || skin.id==="blackhole" || skin.id==="voidstorm";
+
+  // Advance the simulation once per game frame (not once per draw call)
+  if(frame!==trailFrame) {
+    trailFrame=frame;
+    const wx=x+camera;
+    const moved=trailLastX===null?0:Math.abs(wx-trailLastX);
+    trailLastX=wx;
+    for(let i=trailPuffs.length-1;i>=0;i--) {
+      const p=trailPuffs[i];
+      p.age++;
+      p.wx+=p.vx; p.y+=p.vy;
+      if(p.age>=p.life) trailPuffs.splice(i,1);
+    }
+    const moving=moved>0.4 || player.y>2;
+    const every=moving?1:6;
+    if(moved<250 && frame%every===0) {
+      const n=moved>3?2:1;
+      for(let j=0;j<n;j++) {
+        trailCount++;
+        const base={wx:wx+8+Math.random()*8, y:y+18+Math.random()*30, age:0};
+        if(lightning) {
+          trailPuffs.push(Object.assign(base,{
+            kind:"bolt", life:7+Math.random()*5, r:7+Math.random()*5, vx:0, vy:0,
+            pts:[[0,-10],[3+Math.random()*2,-5],[-3,-1],[4,3],[-2,7],[2,11]].map(p=>[p[0]+(Math.random()-.5)*2,p[1]]),
+            rot:(Math.random()-.5)*0.9
+          }));
+          if(trailCount%2===0) trailPuffs.push({kind:"orb",wx:base.wx,y:base.y,age:0,life:13,r:5+Math.random()*3,vx:0,vy:0,col:"#ffe566"});
+        } else {
+          let col;
+          if(rainbow) { trailHue=(trailHue+22)%360; col="hsl("+trailHue+",100%,62%)"; }
+          else col=cols[Math.floor(Math.random()*cols.length)];
+          trailPuffs.push({kind:"orb",wx:base.wx,y:base.y,age:0,life:24+Math.random()*10,r:6+Math.random()*4,
+            vx:-0.15-Math.random()*0.2, vy:dark?-0.15:-0.35-Math.random()*0.2, col, grow:true});
+          if(trailCount%3===0) trailPuffs.push({kind:"star",wx:base.wx+(Math.random()-.5)*14,y:base.y+(Math.random()-.5)*14,age:0,
+            life:22,r:3.2+Math.random()*1.6,vx:(Math.random()-.5)*0.5,vy:(Math.random()-.5)*0.5,col:"#ffffff"});
+        }
+      }
+    }
+    if(trailPuffs.length>70) trailPuffs.splice(0,trailPuffs.length-70);
+  }
+
+  // Draw (we're inside translate(x,y); puffs are stored in world/screen coords)
+  ctx.save();
+  ctx.globalCompositeOperation=dark?"source-over":"lighter";
+  for(const p of trailPuffs) {
+    const k=p.age/p.life;
+    const lx=p.wx-camera-x, ly=p.y-y;
+    const fade=Math.min(1,k*8)*Math.pow(1-k,1.2);
+    if(p.kind==="bolt") {
+      ctx.save();
+      ctx.translate(lx,ly);
+      ctx.rotate(p.rot);
+      const s=p.r/10;
+      ctx.scale(s,s);
+      ctx.lineCap="round"; ctx.lineJoin="round";
+      ctx.globalAlpha=(Math.random()<0.3?0.25:1)*fade;
+      const path=()=>{ctx.beginPath();p.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));};
+      ctx.strokeStyle="rgba(255,229,102,0.55)"; ctx.lineWidth=5; path(); ctx.stroke();
+      ctx.strokeStyle="#ffffff"; ctx.lineWidth=1.6; path(); ctx.stroke();
+      ctx.restore();
+    } else if(p.kind==="star") {
+      const r=p.r*(1-k*0.4);
+      ctx.globalAlpha=fade*(0.6+0.4*Math.sin(p.age*1.4));
+      ctx.fillStyle=p.col;
+      ctx.beginPath();
+      ctx.moveTo(lx,ly-r*2.2); ctx.lineTo(lx+r*0.35,ly-r*0.35); ctx.lineTo(lx+r*2.2,ly);
+      ctx.lineTo(lx+r*0.35,ly+r*0.35); ctx.lineTo(lx,ly+r*2.2); ctx.lineTo(lx-r*0.35,ly+r*0.35);
+      ctx.lineTo(lx-r*2.2,ly); ctx.lineTo(lx-r*0.35,ly-r*0.35);
+      ctx.closePath(); ctx.fill();
+    } else {
+      const r=p.r*(p.grow?0.6+0.9*k:1.1-0.6*k);
+      const g=ctx.createRadialGradient(lx,ly,0,lx,ly,r);
+      g.addColorStop(0,p.col);
+      g.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.globalAlpha=fade*(dark?0.7:0.8);
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.arc(lx,ly,r,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawPickle(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  const skin=getSkin();
+  // Mythic particle aura behind the pickle
+  const mythicIds=["galaxy","rainbow","solar","aurora","plasma","voidstorm","comet","nebula","chronos","lightning","blackhole","frost","meteor","prism","shadow","nova","chime","cyan","glitch","quake","bloom","firstcode","cobclan"];
+  if(skin.id === "lightning") {
+    const t = frame * 0.12;
+    ctx.save();
+    if(skin.id==="lightning") {
+      // Tiny zigzag lightning bolts (drawn as polylines, not dots)
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for(let i=0;i<10;i++) {
+        const a = t * 1.5 + i * 0.7;
+        const cx = 21 + Math.cos(a) * (26 + (i%3)*4);
+        const cy = 20 + (i % 5) * 8 + Math.sin(t * 2 + i) * 3;
+        ctx.strokeStyle = i % 2 ? "#ffe566" : "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.75 + Math.sin(t * 10 + i) * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx + 3, cy - 6);
+        ctx.lineTo(cx - 2, cy - 2);
+        ctx.lineTo(cx + 4, cy + 2);
+        ctx.lineTo(cx - 1, cy + 6);
+        ctx.lineTo(cx + 2, cy + 10);
+        ctx.stroke();
+        // glow
+        ctx.strokeStyle = "rgba(255,255,200,0.35)";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if(skin.id==="galaxy" || skin.id==="voidstorm" || skin.id==="blackhole") {
+      for(let i=0;i<48;i++) {
+        const a = t * (0.6 + (i%5)*0.15) + i * 0.9;
+        const rad = 12 + (i % 7) * 4;
+        // spiral inward
+        const rr = rad * (0.35 + 0.65 * ((Math.sin(t + i)+1)/2));
+        const px = 21 + Math.cos(a) * rr;
+        const py = 30 + Math.sin(a) * rr * 0.85 - 4;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, 4);
+        g.addColorStop(0, "rgba(180,120,255,0.95)");
+        g.addColorStop(0.4, "rgba(74,20,140,0.7)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, Math.PI*2);
+        ctx.fill();
+      }
+      // dark core
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.beginPath();
+      ctx.arc(21, 28, 7, 0, Math.PI*2);
+      ctx.fill();
+    } else {
+      let cols = ["#ff0000","#ff7a00","#ffee00","#00e676","#00bcd4","#2979ff","#7c4dff","#e040fb"];
+      if(skin.id==="solar") cols = ["#ff6d00","#ffab00","#ff3d00","#ffe57f","#ff9100"];
+      if(skin.id==="aurora") cols = ["#00e5a8","#1de9b6","#00bcd4","#69f0ae","#80d8ff"];
+      if(skin.id==="plasma") cols = ["#d500f9","#e040fb","#aa00ff","#f50057","#7c4dff"];
+      if(skin.id==="comet") cols = ["#e1f5fe","#b3e5fc","#81d4fa","#4fc3f7","#ffffff"];
+      if(skin.id==="nebula") cols = ["#e040fb","#ea80fc","#ce93d8","#9c27b0","#f3e5f5"];
+      if(skin.id==="chronos") cols = ["#ffd54f","#ffca28","#ffe082","#ffecb3","#fff8e1"];
+      if(skin.id==="lightning") cols = ["#ffe566","#ffffff","#fff59d","#ffee58","#b3e5fc"];
+      if(skin.id==="blackhole") cols = ["#000000","#4a148c","#1a0033","#7c4dff","#0a0a12"];
+      if(skin.id==="chime") cols = ["#e53935","#1e5eff","#ffffff","#ff6e6c","#6d9bff"];
+      if(skin.id==="cobclan") cols = ["#f6c944","#fff0a0","#6fae3a","#d9a521","#fff6d6"];
+      if(skin.id==="firstcode") cols = ["#00ff6a","#052a14","#eafff2","#0f6b3a","#7dffb0"];
+      if(skin.id==="glitch") cols = ["#00e5ff","#ff2bd6","#ffffff","#7c4dff","#18ffff"];
+      if(skin.id==="quake") cols = ["#6d4c41","#a1887f","#ffb74d","#ff8a1f","#5d4037"];
+      if(skin.id==="bloom") cols = ["#ec407a","#ff80ab","#fff0f5","#f8bbd0","#ffb3c8"];
+      if(skin.id==="cyan") cols = ["#1abc9c","#48f0cf","#7cffea","#bffff4","#ffffff"];
+      for(let i=0;i<56;i++) {
+        const col = cols[i % cols.length];
+        const a = t * 1.2 + i * 0.7;
+        const life = ((t * 0.5 + i * 0.2) % 1);
+        const px = 21 + Math.cos(a) * (18 + life * 16);
+        const py = 55 - life * 50 + Math.sin(a * 2) * 4;
+        ctx.globalAlpha = 0.85 * (1 - life);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.5 + (1-life)*1.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  drawSkinTrail(skin,x,y);
+
+  const legMove=Math.sin(frame*.2)*7;
+
+  // Legs
+  ctx.strokeStyle=isRainbow(skin.color)?"#333":"#344b16";
+  ctx.lineWidth=7;
+  ctx.lineCap="round";
+
+  ctx.beginPath();
+  ctx.moveTo(13,55);
+  ctx.lineTo(10+legMove,65);
+  ctx.lineTo(5+legMove,67);
+
+  ctx.moveTo(29,55);
+  ctx.lineTo(32-legMove,65);
+  ctx.lineTo(38-legMove,67);
+  ctx.stroke();
+
+  // Body
+  if(isRainbow(skin.color)) {
+    // Clip ellipse then fill with spectrum gradient
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(21,30,18,29,0,0,Math.PI*2);
+    ctx.clip();
+    fillRainbow(ctx, 3, 1, 36, 58);
+    ctx.fillRect(3,1,36,58);
+    ctx.restore();
+  } else if(skin.id==="cobclan") {
+    // corn-yellow body covered in kernels (clipped to the pickle)
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(21,30,18,29,0,0,Math.PI*2);
+    ctx.clip();
+    ctx.fillStyle="#c98f12";
+    ctx.fillRect(2,0,38,60);
+    for(let r=0;r<13;r++) {
+      for(let q=0;q<9;q++) {
+        const cx=3+q*4.7+(r%2?2.3:0), cy=2+r*4.6;
+        const g=ctx.createRadialGradient(cx-0.8,cy-1,0.3,cx,cy,3);
+        g.addColorStop(0,"#fff0a0"); g.addColorStop(0.55,"#f6c944"); g.addColorStop(1,"#c98f12");
+        ctx.fillStyle=g;
+        ctx.beginPath(); ctx.ellipse(cx,cy,2.2,2.2,0,0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  } else if(skin.id==="chime") {
+    // white body with red & blue paint splotches (clipped to the pickle)
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(21,30,18,29,0,0,Math.PI*2);
+    ctx.clip();
+    ctx.fillStyle="#f4f6ff";
+    ctx.fillRect(2,0,38,60);
+    [[14,7,4.5,"#e53935"],[30,8,3.5,"#1e5eff"],[5,30,3,"#1e5eff"],[37,33,3,"#e53935"],[10,49,5,"#1e5eff"],[29,50,5.5,"#e53935"]].forEach(([px,py,r,c])=>{
+      ctx.fillStyle=c;
+      ctx.beginPath(); ctx.ellipse(px,py,r,r*0.85,0.5,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px+r*0.7,py-r*0.4,r*0.45,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px-r*0.6,py+r*0.5,r*0.4,0,Math.PI*2); ctx.fill();
+      ctx.fillRect(px-r*0.12,py,r*0.24,r*1.3); // drip
+      ctx.fillStyle="rgba(255,255,255,0.4)";
+      ctx.beginPath(); ctx.ellipse(px-r*0.25,py-r*0.3,r*0.28,r*0.16,-0.5,0,Math.PI*2); ctx.fill();
+    });
+    ctx.restore();
+  } else {
+    ctx.fillStyle=skin.color;
+    ctx.beginPath();
+    ctx.ellipse(21,30,18,29,0,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle="#437b20";
+  ctx.lineWidth=2;
+  ctx.stroke();
+
+  // Bumps
+  ctx.fillStyle="rgba(30,70,20,.35)";
+
+  for(let i=0;i<7;i++) {
+    ctx.beginPath();
+    ctx.arc(
+      10+(i%3)*9,
+      15+Math.floor(i/3)*13,
+      2,0,Math.PI*2
+    );
+    ctx.fill();
+  }
+
+  // Arms
+  ctx.strokeStyle=skin.color;
+  ctx.lineWidth=6;
+
+  ctx.beginPath();
+  ctx.moveTo(5,28);
+  ctx.lineTo(-5,38+legMove);
+
+  ctx.moveTo(37,28);
+  ctx.lineTo(47,38-legMove);
+  ctx.stroke();
+
+  if(EMBED && faceImg && faceReady) {
+    // Face equipped on the site avatar
+    ctx.drawImage(faceImg,5,12,32,32);
+  } else {
+    // Eyes
+    ctx.fillStyle="white";
+
+    ctx.beginPath();
+    ctx.arc(14,25,5,0,Math.PI*2);
+    ctx.arc(27,25,5,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="#111";
+
+    ctx.beginPath();
+    ctx.arc(15,26,2,0,Math.PI*2);
+    ctx.arc(28,26,2,0,Math.PI*2);
+    ctx.fill();
+
+    // Smile
+    ctx.strokeStyle="#222";
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+    ctx.arc(21,34,5,0,Math.PI);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// ==================================
+// DRAW HUMAN
+// ==================================
+
+function drawHuman(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  // Body
+  ctx.fillStyle="#e9b27f";
+  ctx.fillRect(25,45,65,110);
+
+  // Shirt
+  ctx.fillStyle="#e74a42";
+  ctx.fillRect(20,80,75,65);
+
+  // Head
+  ctx.fillStyle="#edbd91";
+
+  ctx.beginPath();
+  ctx.arc(55,37,40,0,Math.PI*2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle="#493024";
+
+  ctx.beginPath();
+  ctx.arc(55,15,38,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle="white";
+
+  ctx.beginPath();
+  ctx.arc(42,35,8,0,Math.PI*2);
+  ctx.arc(68,35,8,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#222";
+
+  ctx.beginPath();
+  ctx.arc(43,36,4,0,Math.PI*2);
+  ctx.arc(69,36,4,0,Math.PI*2);
+  ctx.fill();
+
+  // Mouth
+  const closeness=Math.max(0,Math.min(1,
+    1-(player.x-human.x)/400
+  ));
+
+  const mouthOpen=5+closeness*
+    (12+Math.abs(Math.sin(frame*.18))*8);
+
+  ctx.fillStyle="#651e19";
+
+  ctx.beginPath();
+  ctx.ellipse(56,58,19,mouthOpen,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Teeth
+  ctx.fillStyle="white";
+  ctx.fillRect(42,53,28,5);
+
+  if(mouthOpen>12) {
+    ctx.fillRect(45,58+mouthOpen*.5,22,4);
+  }
+
+  // Tongue
+  if(mouthOpen>12) {
+    ctx.fillStyle="#ed5265";
+
+    ctx.beginPath();
+    ctx.ellipse(
+      56,62+mouthOpen*.4,
+      9,4,0,0,Math.PI*2
+    );
+    ctx.fill();
+  }
+
+  // Arms
+  ctx.strokeStyle="#edbd91";
+  ctx.lineWidth=16;
+
+  ctx.beginPath();
+  ctx.moveTo(28,90);
+  ctx.lineTo(5,135);
+
+  ctx.moveTo(90,90);
+  ctx.lineTo(110,135);
+  ctx.stroke();
+
+  // Legs
+  ctx.strokeStyle="#333";
+  ctx.lineWidth=15;
+
+  ctx.beginPath();
+  ctx.moveTo(40,150);
+  ctx.lineTo(30,170);
+
+  ctx.moveTo(75,150);
+  ctx.lineTo(85,170);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// ==================================
+// DRAW LEVEL
+// ==================================
+
+function draw() {
+  const floor=drawKitchen();
+
+  // Obstacles
+  levelData?.obstacles.forEach(o=>{
+    const x=o.x-camera;
+
+    if(x<-150 || x>canvas.width+150) return;
+
+    ctx.fillStyle="#df8c32";
+    ctx.fillRect(x,floor-o.h,o.w,o.h);
+
+    ctx.fillStyle="#f5b85c";
+    ctx.fillRect(x+8,floor-o.h+8,o.w-16,10);
+
+    ctx.fillStyle="#8b4e22";
+    ctx.fillRect(x+12,floor-o.h+25,o.w-24,o.h-30);
+  });
+
+  // Platforms
+  levelData?.platforms.forEach(p=>{
+    const x=p.x-camera;
+
+    if(x<-250 || x>canvas.width+100) return;
+
+    ctx.fillStyle="#a66b39";
+    ctx.fillRect(x,floor-p.y,p.w,18);
+
+    ctx.fillStyle="#e6b46b";
+    ctx.fillRect(x,floor-p.y,p.w,7);
+  });
+
+  if(running || levelData) {
+    drawHuman(human.x-camera,floor-human.h);
+    drawPickle(player.x-camera,floor-player.y-player.h);
+  }
+
+  if(running) {
+    ctx.fillStyle="white";
+    ctx.font="bold 18px Arial";
+    ctx.fillText("THE HUMAN IS CHASING YOU!",20,canvas.height-115);
+  }
+}
+
+// ==================================
+// UPDATE GAME
+// ==================================
+
+function update() {
+  if(!running) return;
+
+  frame++;
+
+  const left=keys.ArrowLeft||keys.a;
+  const right=keys.ArrowRight||keys.d;
+  const jump=keys.Space||keys.ArrowUp||keys.w;
+
+  // Movement
+  if(left) player.vx=-3.5;
+  else if(right) player.vx=5;
+  else player.vx*=.8;
+
+  player.x+=player.vx;
+  player.x=Math.max(0,player.x);
+
+  // Jump
+  if(jump && player.onGround) {
+    player.vy=12;
+    player.onGround=false;
+  }
+
+  const oldBottom=player.y;
+
+  player.vy-=.55;
+  player.y+=player.vy;
+
+  player.onGround=false;
+
+  // Ground
+  if(player.y<=0) {
+    player.y=0;
+    player.vy=0;
+    player.onGround=true;
+  }
+
+  // Platforms
+  levelData.platforms.forEach(p=>{
+    if(
+      player.x+player.w>p.x &&
+      player.x<p.x+p.w &&
+      oldBottom>=p.y &&
+      player.y<=p.y &&
+      player.vy<0
+    ) {
+      player.y=p.y;
+      player.vy=0;
+      player.onGround=true;
+    }
+  });
+
+  // Obstacles
+  levelData.obstacles.forEach(o=>{
+    if(
+      player.x+player.w>o.x &&
+      player.x<o.x+o.w &&
+      player.y<o.h &&
+      player.y+player.h>0
+    ) {
+      if(player.y>=o.h-10 && player.vy<=0) {
+        player.y=o.h;
+        player.vy=0;
+        player.onGround=true;
+      }
+    }
+  });
+
+  // Camera
+  camera=Math.max(0,player.x-250);
+  camera=Math.min(camera,Math.max(0,worldWidth-canvas.width));
+
+  // Human chase speed
+  human.x+=2.8+Math.min(distance/1000,.8)
+    +(currentLevel-1)*.12;
+
+  // Distance
+  distance=Math.max(0,player.x/10);
+
+  // Catch detection
+  if(player.x-human.x<100) {
+    endGame();
+    return;
+  }
+
+  // Falling
+  if(player.y < -150) {
+    endGame();
+    return;
+  }
+
+  // Finish line
+  if(player.x>=worldWidth-150) {
+    winGame();
+    return;
+  }
+
+  draw();
+}
+
+// ==================================
+// GAME LOOP
+// ==================================
+
+function loop() {
+  if(running) {
+    update();
+  } else {
+    draw();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// ==================================
+// KEYBOARD
+// ==================================
+
+addEventListener("keydown",e=>{
+  keys[e.key===" "?"Space":e.key]=true;
+
+  if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+
+addEventListener("keyup",e=>{
+  keys[e.key===" "?"Space":e.key]=false;
+});
+
+addEventListener("blur",clearKeys);
+
+// ==================================
+// MOBILE CONTROLS
+// ==================================
+
+function bindButton(id,key) {
+  const b=document.getElementById(id);
+
+  b.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    keys[key]=true;
+    b.setPointerCapture(e.pointerId);
+  });
+
+  function release() {
+    keys[key]=false;
+  }
+
+  b.addEventListener("pointerup",release);
+  b.addEventListener("pointercancel",release);
+  b.addEventListener("lostpointercapture",release);
+}
+
+bindButton("left","ArrowLeft");
+bindButton("right","ArrowRight");
+bindButton("jump","Space");
+
+// ==================================
+// INITIALISE
+// ==================================
+
+levelData=getLevelData(1);
+showMenu();
+if(EMBED) toParent({type:"hello"});
+loop();
+
+</script>
+</body>
+</html>

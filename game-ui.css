@@ -1,0 +1,280 @@
+/* =====================================================================
+   Pickled games — shared UI skin (menus, panels, buttons, HUD)
+   Loaded after each game's own <style>, so it wins at equal specificity.
+   Per-game accent: set --gh1 / --gh2 on <html>.
+   ===================================================================== */
+:root {
+  --g-surface: rgba(11, 25, 17, 0.9);
+  --g-surface-2: rgba(22, 44, 31, 0.92);
+  --g-border: rgba(150, 215, 110, 0.26);
+  --g-text: #f1f8ec;
+  --g-muted: #94b387;
+  --g-accent: #86dc55;
+  --g-accent-d: #5fb630;
+  --g-gold: #ffc23d;
+  --gh1: #8ee05a;
+  --gh2: #ffd54f;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- overlay + panel ---------- */
+html[data-game="panic"] #overlay {
+  background:
+    radial-gradient(900px 520px at 50% -10%, rgba(134, 220, 85, 0.16), transparent 62%),
+    radial-gradient(700px 420px at 100% 100%, rgba(255, 194, 61, 0.08), transparent 60%),
+    linear-gradient(180deg, #0a1a11, #050e09);
+}
+#overlay.menu {
+  background: linear-gradient(90deg, rgba(5, 14, 9, 0.94) 0%, rgba(5, 14, 9, 0.7) 42%, rgba(5, 14, 9, 0) 78%);
+}
+#overlay.result {
+  background: radial-gradient(circle at 50% 40%, rgba(8, 22, 14, 0.7), rgba(3, 8, 5, 0.9));
+  backdrop-filter: blur(4px);
+}
+.panel {
+  position: relative;
+  color: var(--g-text);
+  background:
+    radial-gradient(420px 200px at 100% 0%, rgba(255, 194, 61, 0.1), transparent 70%),
+    radial-gradient(420px 220px at 0% 0%, color-mix(in srgb, var(--gh1) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--g-surface-2), var(--g-surface));
+  border: 1px solid var(--g-border);
+  border-radius: 28px;
+  padding: 30px 28px 26px;
+  box-shadow:
+    0 40px 90px -24px rgba(0, 0, 0, 0.85),
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px) saturate(1.15);
+  animation: gPanelIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes gPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  background: linear-gradient(90deg, var(--gh1), var(--gh2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 20px color-mix(in srgb, var(--gh1) 30%, transparent));
+}
+h2 {
+  color: var(--g-text);
+  letter-spacing: -0.02em;
+}
+.subtitle {
+  color: var(--g-muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.smallText {
+  color: var(--g-muted);
+}
+.stats {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  color: #e6f3dd;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+/* ---------- buttons ---------- */
+button {
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  border-radius: 14px;
+  color: #072010;
+  background: linear-gradient(180deg, #a2ee72, var(--g-accent-d));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 10px 22px -10px rgba(134, 220, 85, 0.7);
+  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s, box-shadow 0.2s;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+button:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+}
+.secondary {
+  color: var(--g-text);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+.secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--g-accent);
+}
+.gold {
+  color: #2a1a00;
+  background: linear-gradient(180deg, #ffd978, #f0a722);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 10px 22px -10px rgba(255, 194, 61, 0.7);
+}
+
+/* ---------- Panic cards / grids ---------- */
+.levelCard,
+.skinCard {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  color: var(--g-text);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, background 0.2s;
+}
+.levelCard:hover,
+.skinCard:hover {
+  transform: translateY(-3px);
+  border-color: var(--g-accent);
+  background: rgba(134, 220, 85, 0.08);
+}
+
+/* ---------- HUD ---------- */
+#hud > div,
+#ui > div,
+#ui > span {
+  background: rgba(6, 16, 10, 0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 6px 13px;
+  line-height: 1.25;
+  text-shadow: none;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.6);
+}
+#hud,
+#ui {
+  text-shadow: none;
+  gap: 10px;
+}
+#hud b {
+  letter-spacing: -0.02em;
+}
+.hpBar {
+  height: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+}
+#hpFill {
+  background: linear-gradient(90deg, #5fd13a, #b6f06b);
+  box-shadow: 0 0 14px rgba(134, 220, 85, 0.7);
+}
+#ammo,
+#speedo {
+  text-shadow: none;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: rgba(6, 16, 10, 0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+#toast {
+  background: linear-gradient(180deg, rgba(22, 44, 31, 0.92), rgba(9, 22, 14, 0.92));
+  border: 1px solid var(--g-accent);
+  border-radius: 99px;
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.7), 0 0 28px -8px var(--g-accent);
+  padding: 9px 20px;
+}
+#viewBtn,
+#pauseBtn,
+#flyBtn,
+#abilityBtn {
+  color: var(--g-text);
+  background: rgba(6, 16, 10, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+}
+#viewBtn:hover,
+#pauseBtn:hover {
+  border-color: var(--g-accent);
+}
+#flyBtn {
+  border-color: #c9a0ff;
+  background: rgba(70, 30, 130, 0.72);
+}
+#flyBtn.on {
+  background: rgba(150, 70, 235, 0.92);
+}
+#mini {
+  background: rgba(6, 16, 10, 0.5);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.7);
+}
+#held {
+  color: #2a1a00;
+  background: linear-gradient(180deg, #ffe9a0, #ffc23d);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 20px;
+  box-shadow: 0 14px 30px -10px rgba(255, 194, 61, 0.7);
+}
+.tb {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  box-shadow: none;
+}
+.tb.big {
+  background: rgba(255, 90, 70, 0.7);
+}
+#stick {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(6px);
+}
+
+/* the HUD pills are a little taller than the old plain text, so nudge what sits underneath them */
+#viewBtn,
+#pauseBtn {
+  top: 84px;
+}
+#mini {
+  top: 84px;
+}
+#toast {
+  top: 96px;
+}
+
+@media (max-width: 600px) {
+  #pauseBtn {
+    top: 130px;
+  }
+  .panel {
+    border-radius: 22px;
+    padding: 22px 18px 20px;
+  }
+  #overlay.menu {
+    background: rgba(5, 14, 9, 0.78);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
